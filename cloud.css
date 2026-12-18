@@ -1,0 +1,7 @@
+.cloud-auth[hidden],.push-banner[hidden]{display:none!important}
+.cloud-auth{display:grid;gap:8px;min-width:min(360px,86vw)}.cloud-auth label{font-size:13px;color:var(--muted);margin-top:4px}.cloud-auth input{width:100%}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;margin:4px 0 6px}.auth-tabs button{border:0;background:transparent;color:var(--muted);padding:8px;border-radius:9px;cursor:pointer}.auth-tabs button.active{background:var(--hover);color:var(--text);font-weight:600}
+.link-button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;justify-self:start;padding:4px 0}.auth-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.cloud-link{display:inline-block;margin:4px 0 8px;color:#8fb4ff}.cloud-code{display:inline-block;font-size:26px;letter-spacing:4px;margin:6px 10px 6px 0;font-family:ui-monospace,monospace}
+.cloud-users{display:grid;gap:8px;margin-top:12px}.cloud-user{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.cloud-user span{flex:1 1 180px;overflow-wrap:anywhere}
+.push-banner{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:min(640px,94vw);padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:var(--shadow)}.push-banner span{flex:1 1 240px;font-size:14px}
