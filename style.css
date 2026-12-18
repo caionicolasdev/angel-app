@@ -59,3 +59,8 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}main{
 .agent-result,.agent-step .body{white-space:pre-wrap;overflow-wrap:anywhere}.agent-result{border:1px solid var(--line);border-radius:10px;padding:12px;max-height:60vh;overflow:auto}
 .agent-timeline{display:grid;gap:10px;margin:10px 0 30px}.agent-step{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}.agent-step.caio{border-color:#3b5a99}.agent-step.review,.agent-step.code_review{border-color:#6b5aa8}.agent-step.note{opacity:.8;font-size:13px}.agent-step .body{max-height:420px;overflow:auto}
 .agent-step-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.agent-goal{margin:6px 0}.agent-goal .body{white-space:pre-wrap;color:var(--muted)}
+
+/* Memória, Consumo e Configurações ficam junto do perfil */
+.nav-bottom{display:grid;gap:2px;padding:0 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}.nav-bottom button{text-align:left;color:var(--muted);display:flex;gap:12px;align-items:center;padding:9px 12px;min-height:40px;font-weight:500}.nav-bottom button.active{color:var(--text);background:var(--hover)}
+/* Lista de skills/modelos: itens não encolhem (evita textos encavalados) */
+.picker-sub #modelGrid>*{flex:none}.skill-option .picker-model-label{line-height:1.35}.skill-option .picker-model-label small{margin-top:2px;line-height:1.35}
