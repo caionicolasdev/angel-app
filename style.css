@@ -196,3 +196,75 @@ div.action-card{padding:10px 12px}
 .action-backup{font-size:12px;color:var(--muted)}
 .action-buttons{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .action-buttons button{min-height:40px;border-radius:10px;padding:8px 16px}
+
+/* ===== Barra da direita (Prévia · Arquivos · Tarefa) ===== */
+#panelButton{position:relative;display:grid;place-items:center;width:38px;height:38px;margin-left:6px;border-radius:10px;color:var(--text);background:transparent;border:1px solid transparent;padding:0;flex:none}
+#panelButton:hover,#panelButton[aria-pressed="true"]{background:var(--hover);border-color:var(--line)}
+#panelButton .sp-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--accent,#7aa2ff)}
+#panelButton.has-pending::after{content:"";position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:#f0b35a;box-shadow:0 0 0 2px var(--bg)}
+#sidePanel{display:none;flex-direction:column;min-width:0;background:var(--panel,#17181c);border-left:1px solid var(--line);position:relative}
+#app.panel-open #sidePanel{display:flex;flex:0 0 auto;width:clamp(340px,40vw,760px)}
+.sp-grip{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:2}
+.sp-grip:hover,.sp-resizing .sp-grip{background:linear-gradient(90deg,transparent 3px,var(--accent,#7aa2ff) 3px,var(--accent,#7aa2ff) 5px,transparent 5px)}
+.sp-resizing,.sp-resizing *{user-select:none;cursor:col-resize!important}
+.sp-resizing iframe{pointer-events:none}
+.sp-head{display:flex;align-items:center;gap:6px;height:62px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);flex:none}
+.sp-tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.sp-tabs button{white-space:nowrap;border:0;background:transparent;color:var(--muted);padding:8px 12px;border-radius:9px;font-size:13px;display:flex;gap:6px;align-items:center}
+.sp-tabs button[aria-selected="true"]{background:var(--hover);color:var(--text);font-weight:600}
+.sp-count{font-size:11px;color:var(--muted);font-weight:500}
+.sp-count:empty{display:none}
+.sp-count.warn{color:#1b1406;background:#f0b35a;border-radius:9px;padding:1px 7px;font-weight:700}
+.sp-close{border:0;background:transparent;color:var(--muted);font-size:22px;width:38px;height:38px;border-radius:9px;flex:none}
+.sp-close:hover{background:var(--hover);color:var(--text)}
+.sp-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+.sp-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none}
+.sp-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.sp-select{flex:1;min-width:0;background:var(--control,#222);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.sp-actions{display:flex;gap:4px;flex:none}
+.sp-icon,.sp-text{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;min-height:34px;padding:4px 10px;font-size:13px}
+.sp-icon{width:34px;padding:0}
+.sp-icon:hover,.sp-text:hover{background:var(--hover)}
+.sp-text.primary{background:var(--primary,#e8e8ea);color:var(--primary-text,#111);border-color:transparent}
+.sp-frame-wrap{flex:1;min-height:240px;background:#fff}
+.sp-frame-wrap:fullscreen{width:100vw;height:100vh}
+.sp-note{margin:0;padding:6px 12px;font-size:11px;color:var(--muted);flex:none}
+.sp-empty{margin:auto;padding:40px 24px;text-align:center;color:var(--muted);max-width:320px}
+.sp-empty strong{display:block;color:var(--text);margin-bottom:6px}
+.sp-empty p{margin:0;font-size:13px;line-height:1.5}
+.sp-files{padding:6px 8px 16px;display:grid;gap:6px}
+.sp-file{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sp-file summary{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;list-style:none}
+.sp-file summary::-webkit-details-marker{display:none}
+.sp-file[open] summary{border-bottom:1px solid var(--line)}
+.sp-fname{font:13px ui-monospace,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sp-fmeta{font-size:11px;color:var(--muted);white-space:nowrap}
+.sp-frow{display:flex;gap:6px;padding:8px 10px;flex-wrap:wrap}
+.sp-file pre{margin:0;padding:10px 12px;max-height:50vh;overflow:auto;background:#0d0e11;color:#e6e6e6;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.sp-ask{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sp-ask small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.sp-ask p{margin:4px 0 0;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.sp-steps{list-style:none;margin:0;padding:10px 12px 20px;display:grid;gap:2px}
+.sp-step{display:flex;gap:10px;padding:8px 6px;border-radius:9px}
+.sp-ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid var(--line);color:var(--muted)}
+.sp-step.ok .sp-ic{background:#3fb97022;border-color:#3fb97066;color:#3fb970}
+.sp-step.error .sp-ic{background:#e0605022;border-color:#e0605066;color:#e06050}
+.sp-step.waiting{background:#f0b35a14}
+.sp-step.waiting .sp-ic{background:#f0b35a;border-color:#f0b35a;color:#1b1406}
+.sp-step.running .sp-ic,.sp-step.reading .sp-ic{animation:sp-pulse 1.2s ease-in-out infinite}
+@keyframes sp-pulse{50%{opacity:.35}}
+.sp-stxt{display:grid;gap:2px;min-width:0;font-size:13px}
+.sp-stxt small{color:var(--muted);font-size:11.5px}
+.sp-err{color:#e06050!important;word-break:break-word}
+.sp-approve{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.action-card.flash{outline:2px solid #f0b35a;outline-offset:2px;transition:outline-color .3s}
+#panelVeil{display:none}
+@media(max-width:999px){
+ #sidePanel{display:flex;position:fixed;top:0;right:0;bottom:0;z-index:6;width:min(100vw,560px)!important;transform:translateX(105%);transition:transform .22s ease;box-shadow:-12px 0 32px #0007;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+ #sidePanel.open{transform:translateX(0)}
+ #panelVeil.open{display:block;position:fixed;inset:0;background:#0009;z-index:5}
+ .sp-grip{display:none}
+ .sp-head{height:56px}
+}
+@media(max-width:700px){#panelButton{width:36px;height:36px}.sp-head{height:53px}}
+.sp-close,.sp-tabs button{margin:0}
