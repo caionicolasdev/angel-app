@@ -7,7 +7,7 @@ self.addEventListener('fetch', () => {});
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
-  const opts = { body: d.body || '', icon: 'assets/icon.png', badge: 'assets/icon.png', data: d, tag: d.approve_token ? 'acesso-' + d.user_email : undefined, renotify: !!d.approve_token };
+  const opts = { body: d.body || '', icon: 'assets/icon.png', badge: 'assets/badge.png', data: d, tag: d.approve_token ? 'acesso-' + d.user_email : undefined, renotify: !!d.approve_token };
   if (d.approve_token) opts.actions = [{ action: 'approve', title: 'Autorizar' }, { action: 'open', title: 'Ver pedido' }];
   e.waitUntil(self.registration.showNotification(d.title || 'Angel', opts));
 });
