@@ -268,6 +268,12 @@ function composerLiveStart(m, t, follow) {
 }
 window.angelLive = {
   thinking() { if (live.body && !live.text) { live.body.replaceChildren(el('span', 'Pensando', 'thinking-label'), el('span', undefined, 'typing')); } },
+  switched(sw) {
+    const from = modelName(sw.from), to = modelName(sw.to);
+    toast(from + ' está fora do ar na NVIDIA. Respondendo com o ' + to + '.');
+    const who = live.box?.querySelector('.who span:last-child'); if (who) who.textContent = 'NVIDIA · ' + to;
+    if (live.box && !live.box.querySelector('.switch-note')) live.box.querySelector('.who')?.after(el('div', from + ' fora do ar · trocado automaticamente', 'switch-note'));
+  },
   delta(piece) {
     if (!live.body) return;
     const c = $('content'), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
