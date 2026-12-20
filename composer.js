@@ -292,7 +292,7 @@ function composerFailed() { if (live.draft !== null && !$('prompt').value.trim()
 /* Fotos nas mensagens já enviadas */
 const baseExtras = renderMessageExtras;
 renderMessageExtras = function (m, a) {
-  if (m.role !== 'user' && window.angelRender) { const b = a.querySelector('.body'); if (b) { b.classList.add('rich'); angelRender.renderRich(m.body, b); } }
+  if (m.role !== 'user' && window.angelRender) { const b = a.querySelector('.body'); if (b) { b.classList.add('rich'); angelRender.renderRich(m.body, b, { message: m }); } }
   if (Array.isArray(m.attachments) && m.attachments.length) {
     const g = el('div', undefined, 'msg-photos');
     for (const src of m.attachments) { if (typeof src !== 'string' || !src.startsWith('data:image/')) continue; const im = el('img'); im.src = src; im.alt = 'Foto enviada'; g.append(im); }
@@ -329,3 +329,19 @@ renderSelected = function () {
   $('flowRow').hidden = [$('retry'), $('nextAI'), $('conclude')].every((b) => b.hidden);
   renderTray();
 };
+
+/* A IA continua sozinha depois das ações (leituras feitas ou mudança aprovada/recusada). */
+async function continueTools() {
+  if (busy || !chat || !selected.length) return;
+  busy = true; renderSelected();
+  const m = selected[activeIndex()];
+  $('status').textContent = names[m.provider] + ' · continuando';
+  composerLiveStart(m, '', true);
+  try {
+    const r = await api('send', { chat: chat.id, provider: m.provider, model: m.model, tool_continue: true, ...composerExtras(m, true) });
+    messages = r.messages; await refresh(); chat = data.chats.find((c) => c.id === chat.id); render();
+  } catch (e) {
+    toast(e.message);
+    try { messages = await api('chat/' + chat.id); render(); } catch { /* sem conexão */ }
+  } finally { composerLiveEnd(); busy = false; $('status').textContent = idleStatus(); renderSelected(); }
+}

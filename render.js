@@ -165,6 +165,98 @@ function openPreview(html, title, downloadName) {
   load();
 }
 
+/* ---------- ações em GitHub / Supabase ---------- */
+const ACTION_LABEL = {
+  'github.whoami': 'Ver sua conta do GitHub', 'github.list_repos': 'Listar seus repositórios', 'github.list_files': 'Listar arquivos', 'github.read_file': 'Ler arquivo',
+  'github.list_branches': 'Listar ramos', 'github.write_files': 'Salvar arquivos (commit)', 'github.create_branch': 'Criar ramo', 'github.create_repo': 'Criar repositório',
+  'github.open_pr': 'Abrir pull request', 'supabase.list_projects': 'Listar projetos do Supabase', 'supabase.list_tables': 'Listar tabelas', 'supabase.query': 'Consultar o banco',
+  'supabase.execute_sql': 'Alterar o banco (SQL)', 'supabase.list_functions': 'Listar funções',
+};
+const WRITE_ACTIONS = new Set(['github.write_files', 'github.create_branch', 'github.create_repo', 'github.open_pr', 'supabase.execute_sql']);
+const runningTools = new Set(), autoBusy = new Set();
+function actionCard(p, msg, block) {
+  let a = null; try { a = JSON.parse(p.code); } catch { /* inválido */ }
+  const key = a ? a.service + '.' + a.action : '?';
+  const write = WRITE_ACTIONS.has(key);
+  const call = (msg?.tools || []).find((t) => t.block === block);
+  const box = el('div', undefined, 'action-card ' + (write ? 'write' : 'read') + (call ? ' ' + call.status : ''));
+  const head = el('div', undefined, 'action-head');
+  head.append(el('span', a?.service === 'supabase' ? '🗄' : '🐙', 'action-ic'), el('strong', ACTION_LABEL[key] || ('Ação ' + key)));
+  if (write) head.append(el('span', 'muda seu projeto', 'action-tag'));
+  box.append(head);
+  const det = el('div', undefined, 'action-detail');
+  if (!a) det.append(el('p', 'A IA escreveu uma ação inválida.', 'muted'));
+  else {
+    const target = [a.repo, a.branch && 'ramo ' + a.branch, a.path, a.project && 'projeto ' + a.project, a.name && 'nome ' + a.name, a.head && a.base && a.head + ' → ' + a.base].filter(Boolean).join(' · ');
+    if (target) det.append(el('p', target, 'action-target'));
+    if (a.message) det.append(el('p', 'Commit: ' + a.message, 'action-target'));
+    if (a.title) det.append(el('p', 'Título: ' + a.title, 'action-target'));
+    if (Array.isArray(a.files)) for (const f of a.files.slice(0, 60)) {
+      const d = document.createElement('details'); d.className = 'action-file';
+      d.append(el('summary', (f.path || '?') + ' · ' + String(f.content || '').length + ' caracteres'));
+      const pre = el('pre'); pre.append(el('code', String(f.content || ''))); d.append(pre); det.append(d);
+    }
+    if (Array.isArray(a.delete) && a.delete.length) det.append(el('p', 'Apagar: ' + a.delete.join(', '), 'action-target danger'));
+    if (a.sql) { const pre = el('pre', undefined, 'action-sql'); pre.append(el('code', a.sql)); det.append(pre); }
+  }
+  box.append(det);
+  const foot = el('div', undefined, 'action-foot');
+  const cloud = !!window.angelCloud;
+  if (call && call.status === 'running') foot.append(el('span', 'Executando…', 'action-status'));
+  else if (call) {
+    foot.append(el('span', call.status === 'ok' ? '✓ Feito' : call.status === 'rejected' ? 'Recusado por você' : '✗ Erro', 'action-status ' + call.status));
+    if (call.result) { const d = document.createElement('details'); d.className = 'action-result'; d.append(el('summary', call.status === 'ok' ? 'Ver resultado' : 'Ver motivo')); const pre = el('pre'); pre.append(el('code', call.result)); d.append(pre); if (call.status !== 'ok') d.open = true; foot.append(d); }
+    if (call.backup?.startsWith('storage:')) foot.append(button('⬇ Baixar backup', () => angelCloud.download({ id: 'backup' }, { path: 'backup-' + call.backup.split('/').pop(), object: call.backup.slice(8) }), 'secondary'));
+    else if (call.backup?.startsWith('github:')) foot.append(el('span', 'Backup: ramo ' + call.backup.split(':').pop(), 'action-backup'));
+  } else if (!cloud) foot.append(el('span', 'Integrações funcionam no Angel da nuvem (celular ou navegador).', 'muted'));
+  else if (!a) { /* nada */ }
+  else if (write) {
+    foot.append(el('span', a.service === 'github' ? 'Antes, o Angel guarda o estado atual num ramo de backup.' : 'Antes, o Angel faz uma cópia das tabelas.', 'action-backup'));
+    const row = el('div', undefined, 'action-buttons');
+    row.append(button('Recusar', () => angelTools.decide(msg, block, false), 'secondary'), button('Aprovar e aplicar', () => angelTools.decide(msg, block, true), 'primary'));
+    foot.append(row);
+  } else foot.append(el('span', 'Lendo…', 'action-status'));
+  box.append(foot);
+  return box;
+}
+window.angelTools = {
+  async run(msg, block, extra = {}) {
+    const k = msg.id + ':' + block; if (runningTools.has(k)) return; runningTools.add(k);
+    try { await api('tools/run', { message: msg.id, block, ...extra }); }
+    catch (e) { toast(e.message); }
+    finally { runningTools.delete(k); }
+  },
+  async decide(msg, block, ok) {
+    if (busy) { toast('Espere a resposta atual terminar.'); return; }
+    if (ok && !confirm('Aplicar esta mudança no seu projeto? O Angel faz backup antes.')) return;
+    await this.run(msg, block, ok ? { approve: true } : { reject: true });
+    await this.after(msg);
+  },
+  /** Depois das ações: recarrega a conversa e, se tudo foi resolvido, a IA continua com os resultados. */
+  async after(msg) {
+    try { messages = await api('chat/' + chat.id); render(); } catch { return; }
+    const m = messages.find((x) => x.id === msg.id), total = (MD.parts(m?.body || '').filter((p) => p.type === 'code' && p.lang === 'angel-action')).length;
+    const done = (m?.tools || []).filter((t) => ['ok', 'error', 'rejected'].includes(t.status)).length;
+    if (m && done >= total && messages.at(-1)?.id === m.id) window.continueTools?.();
+  },
+  /** Leituras da última resposta rodam sozinhas. */
+  async auto(msg) {
+    if (!window.angelCloud || busy || messages.at(-1)?.id !== msg.id || autoBusy.has(msg.id)) return;
+    autoBusy.add(msg.id);
+    try {
+    const blocks = MD.parts(msg.body || '').filter((p) => p.type === 'code' && p.lang === 'angel-action');
+    let ran = false;
+    for (let i = 0; i < blocks.length; i++) {
+      if ((msg.tools || []).some((t) => t.block === i)) continue;
+      let a = null; try { a = JSON.parse(blocks[i].code); } catch { /* inválida: o servidor registra o erro */ }
+      if (a && WRITE_ACTIONS.has(a.service + '.' + a.action)) continue;
+      await this.run(msg, i); ran = true;
+    }
+    if (ran) await this.after(msg);
+    } finally { autoBusy.delete(msg.id); }
+  },
+};
+
 /* ---------- desenhar uma resposta ---------- */
 function codeCard(p, idx, ctx) {
   const box = el('div', undefined, 'code-card');
@@ -195,8 +287,10 @@ function renderRich(body, target, opts = {}) {
   const files = opts.live ? [] : projectFiles(body || '');
   const ctx = { files, hasIndex: files.some((f) => /(^|\/)index\.html$/.test(f.path)) };
   const frag = document.createDocumentFragment();
+  let actionIdx = 0;
   parts.forEach((p, i) => {
     if (p.type === 'text') { const d = document.createElement('div'); d.className = 'md'; d.innerHTML = MD.block(p.text); frag.append(d); }
+    else if (p.lang === 'angel-action') { if (opts.live) frag.append(el('div', '⏳ Preparando ação…', 'action-card read')); else frag.append(actionCard(p, opts.message, actionIdx++)); }
     else frag.append(codeCard(p, i, ctx));
   });
   target.replaceChildren(frag);
@@ -211,5 +305,6 @@ function renderRich(body, target, opts = {}) {
     if (index) bar.append(button('▶ Ver funcionando', () => openPreview(bundlePage(index.text, files), 'Projeto', 'index.html'), 'primary'));
     target.append(bar);
   }
+  if (!opts.live && opts.message && actionIdx) setTimeout(() => angelTools.auto(opts.message), 0);
 }
 window.angelRender = { renderRich, makeZip, projectFiles, bundlePage, MD, openPreview };
