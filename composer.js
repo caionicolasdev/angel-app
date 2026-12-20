@@ -248,7 +248,7 @@ function composerExtras(m, follow) {
 function composerSent(follow) { if (follow) return; attachments = []; textFiles = []; renderTray(); const p = $('prompt'); p.style.height = 'auto'; }
 
 /* Resposta aparecendo enquanto a IA escreve */
-const live = { box: null, body: null, text: '', draft: null };
+const live = { box: null, body: null, text: '', draft: null, raf: 0 };
 function composerLiveStart(m, t, follow) {
   if (!follow) { live.draft = $('prompt').value; $('prompt').value = ''; $('prompt').style.height = 'auto'; }
   const c = $('content'); if (!c) return;
@@ -277,8 +277,12 @@ window.angelLive = {
   delta(piece) {
     if (!live.body) return;
     const c = $('content'), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
-    live.text += piece; live.body.textContent = live.text;
-    if (atEnd) c.scrollTop = c.scrollHeight;
+    live.text += piece;
+    if (!live.raf) live.raf = requestAnimationFrame(() => {
+      live.raf = 0; if (!live.body) return;
+      if (window.angelRender) { live.body.classList.add('rich'); angelRender.renderRich(live.text, live.body, { live: true }); } else live.body.textContent = live.text;
+      if (atEnd) c.scrollTop = c.scrollHeight;
+    });
   },
 };
 function composerLiveEnd() { live.box?.remove(); document.querySelector('.live-user')?.remove(); live.box = null; live.body = null; live.text = ''; live.draft = null; }
@@ -288,6 +292,7 @@ function composerFailed() { if (live.draft !== null && !$('prompt').value.trim()
 /* Fotos nas mensagens já enviadas */
 const baseExtras = renderMessageExtras;
 renderMessageExtras = function (m, a) {
+  if (m.role !== 'user' && window.angelRender) { const b = a.querySelector('.body'); if (b) { b.classList.add('rich'); angelRender.renderRich(m.body, b); } }
   if (Array.isArray(m.attachments) && m.attachments.length) {
     const g = el('div', undefined, 'msg-photos');
     for (const src of m.attachments) { if (typeof src !== 'string' || !src.startsWith('data:image/')) continue; const im = el('img'); im.src = src; im.alt = 'Foto enviada'; g.append(im); }
