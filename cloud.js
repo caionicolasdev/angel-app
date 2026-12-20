@@ -25,8 +25,15 @@ const angelCloud={
   if(path==='catalog/refresh')return{models:data?.models||{},catalog_status:{}};
   if(['connections/test','updates','updates/propose','code/propose','project'].some(p=>path===p||path.startsWith(p+'/')))throw Error('Esta função existe só na versão do notebook.');
   let tok;try{tok=await cloudToken()}catch(e){angelCloud.showLogin();throw e}
-  const long=path==='send'||path.startsWith('agents/'),ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),long?170000:30000);
+  const long=path==='send'||path.startsWith('agents/'),ctl=new AbortController();let timer=setTimeout(()=>ctl.abort(),long?170000:30000);
   let r;try{r=await fetch(CLOUD.fn+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:ctl.signal})}catch(e){clearTimeout(timer);if(ctl.signal.aborted)throw Error(long?'A resposta passou de quase 3 minutos ou a conexão caiu. Abri a conversa de novo: se a resposta já chegou, ela aparece aqui.':'O Angel demorou para responder. Confira a internet e tente de novo.');throw Error('Sem conexão com o Angel. Confira a internet.')}
+  if(r.ok&&(r.headers.get('content-type')||'').startsWith('text/event-stream')){
+    // Resposta em tempo real: o texto chega aos pedaços; sem notícia por 60 s, a conexão é dada como caída.
+    const idle=()=>{clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),60000)};idle();
+    const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='',result=null,failure=null;
+    try{for(;;){const {value,done}=await reader.read();if(done)break;idle();buf+=value;let k;while((k=buf.indexOf('\n\n'))>=0){const block=buf.slice(0,k);buf=buf.slice(k+2);const ev=(block.match(/^event: (.*)$/m)||[])[1],raw=(block.match(/^data: (.*)$/m)||[])[1];if(!ev||raw===undefined)continue;let d;try{d=JSON.parse(raw)}catch{continue}if(ev==='delta')window.angelLive?.delta(d.text||'');else if(ev==='thinking')window.angelLive?.thinking();else if(ev==='done')result=d;else if(ev==='error')failure=d.error||'Erro no servidor do Angel.'}}}
+    catch{clearTimeout(timer);throw Error('A conexão caiu no meio da resposta. Abri a conversa de novo: se a resposta terminou, ela aparece aqui.')}
+    clearTimeout(timer);if(failure)throw Error(failure);if(!result)throw Error('A conexão caiu no meio da resposta. Abri a conversa de novo: se a resposta terminou, ela aparece aqui.');return result}
   let j;try{j=await r.json()}catch{clearTimeout(timer);throw Error(ctl.signal.aborted?'A conexão caiu no meio da resposta. Abra a conversa de novo.':'O servidor do Angel respondeu com erro ('+r.status+'). Tente de novo em instantes.')}clearTimeout(timer);
   if(r.status===401){cloudSave(null);angelCloud.showLogin();throw Error(j.error||'Entre na sua conta.')}
   if(r.status===403&&j.status){angelCloud.showPending(cloudSession?.email,j.status);throw Error(j.error)}
